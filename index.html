@@ -33,6 +33,7 @@
     --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow-x: hidden; max-width: 100%; }
   body {
     font-family: 'Inter', sans-serif;
     background: var(--bg);
@@ -54,7 +55,27 @@
     z-index: 100;
     box-shadow: 4px 0 24px rgba(0,0,0,0.3);
   }
-  .main { margin-left: 240px; flex: 1; padding: 32px 36px; }
+  .main { margin-left: 240px; flex: 1; padding: 32px 36px; min-width: 0; max-width: 100vw; }
+  .menu-toggle {
+    display: none;
+    position: fixed;
+    top: 16px; left: 16px;
+    z-index: 200;
+    width: 40px; height: 40px;
+    align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+  }
+  .sidebar-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 99;
+  }
   /* ---- SIDEBAR ---- */
   .logo {
     padding: 0 20px 24px;
@@ -303,7 +324,7 @@
   .day-cell .d-name { font-size: 9px; color: var(--muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.5px; }
   .day-cell .d-hours { font-size: 10px; color: var(--green-light); font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
   /* ---- SUMMARY MONTH ---- */
-  .month-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .month-summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
   /* ---- TOAST ---- */
   #toast {
     position: fixed; bottom: 24px; right: 24px;
@@ -342,9 +363,14 @@
     padding: 28px;
     width: 500px;
     max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
     transform: scale(0.96) translateY(8px);
     transition: transform 0.25s cubic-bezier(0.34, 1.2, 0.64, 1);
     box-shadow: var(--shadow-lg);
+  }
+  @media (max-width: 520px) {
+    .modal { padding: 18px; }
   }
   .modal-overlay.open .modal { transform: scale(1) translateY(0); }
   .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 20px; letter-spacing: -0.2px; }
@@ -443,11 +469,64 @@
   .flex { display: flex; align-items: center; gap: 10px; }
   .ml-auto { margin-left: auto; }
   /* ---- RESPONSIVE ---- */
-  @media (max-width: 900px) {
-    .sidebar { width: 200px; }
-    .main { margin-left: 200px; padding: 20px; }
+  /* Tabelas: sempre rolam dentro do próprio container, nunca estouram a página */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .table-wrap table { min-width: 760px; }
+  .form-card { max-width: 100%; }
+  /* Coluna de Ações fica fixa à direita ao rolar a tabela, para os botões nunca "sumirem" */
+  .col-actions {
+    position: sticky;
+    right: 0;
+    background: var(--surface);
+    box-shadow: -8px 0 8px -6px rgba(0,0,0,0.45);
+  }
+  thead th.col-actions { background: var(--surface2); z-index: 3; }
+  tbody td.col-actions { z-index: 2; }
+  tbody tr:nth-child(even) td.col-actions { background: #14161d; }
+  tbody tr:hover td.col-actions { background: var(--surface2); }
+
+  @media (max-width: 1100px) {
     .cards { grid-template-columns: repeat(2,1fr); }
+  }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 220px; }
+    .main { margin-left: 220px; padding: 20px; }
     .month-summary { grid-template-columns: repeat(2,1fr); }
+    .page-header { flex-wrap: wrap; gap: 12px; }
+  }
+
+  /* A partir daqui a sidebar vira um menu retrátil (off-canvas) */
+  @media (max-width: 768px) {
+    .menu-toggle { display: flex; }
+    .sidebar {
+      width: 250px;
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+    .main { margin-left: 0; padding: 20px 16px 20px; padding-top: 70px; }
+    .cards { grid-template-columns: repeat(2,1fr); }
+    .page-header { flex-direction: column; align-items: flex-start; }
+    .page-header h2 { font-size: 26px; }
+    .page-header .flex { flex-wrap: wrap; width: 100%; }
+    .page-header .flex > * { flex: 1 1 auto; }
+    #busca-cliente { width: 100% !important; }
+    .fat-cfg { grid-template-columns: 1fr !important; }
+  }
+
+  @media (max-width: 520px) {
+    .cards { grid-template-columns: 1fr; }
+    .month-summary { grid-template-columns: 1fr 1fr; }
+    .page-header h2 { font-size: 22px; }
+    .card .value { font-size: 20px; }
+    .login-card { padding: 24px 20px; }
+    .form-grid, .form-grid.cols2, .form-grid.cols3,
+    .export-grid, .view-grid.cols2, .view-grid.cols3 {
+      grid-template-columns: 1fr !important;
+    }
+    .week-grid { grid-template-columns: repeat(4,1fr); }
   }
   /* ---- LOGIN / AUTH ---- */
   #login-screen {
@@ -749,8 +828,10 @@
 </div>
 
 <div class="app" id="app-root" style="display:none">
+  <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()" title="Menu" aria-label="Abrir menu">☰</button>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
   <!-- SIDEBAR -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="logo">
       <h1>Controle de <span>Horas</span></h1>
       <small></small>
@@ -839,7 +920,7 @@
           <thead>
             <tr>
               <th style="width:36px"><input type="checkbox" id="check-all" onchange="toggleSelecionarTodos(this.checked)" title="Selecionar todos"></th>
-              <th style="white-space:nowrap">OS</th><th class="sortable" onclick="sortBy('data')" style="white-space:nowrap">Data</th><th style="white-space:nowrap">Dia</th><th style="white-space:nowrap">P1 Início</th><th style="white-space:nowrap">P1 Fim</th><th style="white-space:nowrap">P2 Início</th><th style="white-space:nowrap">P2 Fim</th><th style="white-space:nowrap">Translado</th><th style="white-space:nowrap">Total</th><th style="white-space:nowrap">Extra</th><th style="white-space:nowrap">Aliment.</th><th style="white-space:nowrap">Transp.</th><th style="white-space:nowrap">Clientes</th><th style="white-space:nowrap">Obs</th><th style="white-space:nowrap;text-align:center">Ações</th>
+              <th style="white-space:nowrap">OS</th><th class="sortable" onclick="sortBy('data')" style="white-space:nowrap">Data</th><th style="white-space:nowrap">Dia</th><th style="white-space:nowrap">P1 Início</th><th style="white-space:nowrap">P1 Fim</th><th style="white-space:nowrap">P2 Início</th><th style="white-space:nowrap">P2 Fim</th><th style="white-space:nowrap">Translado</th><th style="white-space:nowrap">Total</th><th style="white-space:nowrap">Extra</th><th style="white-space:nowrap">Aliment.</th><th style="white-space:nowrap">Transp.</th><th style="white-space:nowrap">Clientes</th><th style="white-space:nowrap">Obs</th><th style="white-space:nowrap;text-align:center" class="col-actions">Ações</th>
             </tr>
           </thead>
           <tbody id="tbody-registros"></tbody>
@@ -858,7 +939,7 @@
         <table>
           <thead>
             <tr>
-              <th>Código</th><th>Cliente</th><th>Contato</th><th>E-mail</th><th>Telefone</th><th>Valor/h</th><th>Status</th><th>Obs</th><th>Ações</th>
+              <th>Código</th><th>Cliente</th><th>Contato</th><th>E-mail</th><th>Telefone</th><th>Valor/h</th><th>Status</th><th>Obs</th><th class="col-actions">Ações</th>
             </tr>
           </thead>
           <tbody id="tbody-cliente-lista"></tbody>
@@ -941,7 +1022,7 @@
         <table>
           <thead>
             <tr>
-              <th>Código</th><th>Nome</th><th>Contato</th><th>E-mail</th><th>Telefone</th><th>Valor/h</th><th>Status</th><th>Clientes</th><th>Obs</th><th>Ações</th>
+              <th>Código</th><th>Nome</th><th>Contato</th><th>E-mail</th><th>Telefone</th><th>Valor/h</th><th>Status</th><th>Clientes</th><th>Obs</th><th class="col-actions">Ações</th>
             </tr>
           </thead>
           <tbody id="tbody-consultoria-lista"></tbody>
@@ -1901,12 +1982,21 @@ function totalMinAno(ano) {
 // ============================================================
 // NAVEGAÇÃO
 // ============================================================
+function toggleSidebar(force) {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  const open = typeof force === 'boolean' ? force : !sidebar.classList.contains('open');
+  sidebar.classList.toggle('open', open);
+  overlay.classList.toggle('open', open);
+}
+
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
   const navLink = document.querySelector(`[data-view="${name}"]`);
   if (navLink) navLink.classList.add('active');
+  if (window.innerWidth <= 768) toggleSidebar(false);
   if (name === 'dashboard') renderDashboard();
   if (name === 'registros') renderRegistros();
   if (name === 'clientes') renderClientes();
@@ -2375,17 +2465,7 @@ function renderMonthView(mes) {
   const metaMin = (db.config.horasDiarias || 8) * 60;
   const saldoExtra = regs.reduce((a,r) => a + (calcTotal(r.p1i,r.p1f,r.p2i,r.p2f,r.tsl) > 0 ? calcExtra(r) : 0), 0);
 
-  // Totais do ano inteiro (para o card de resumo anual)
-  const regsAno = db.registros.filter(r => r.data.slice(0,4) === String(ano));
-  const totalMinAnoCard = regsAno.reduce((a,r) => a + calcTotal(r.p1i,r.p1f,r.p2i,r.p2f,r.tsl), 0);
-  const diasTrabAnoCard = regsAno.filter(r => calcTotal(r.p1i,r.p1f,r.p2i,r.p2f,r.tsl) > 0).length;
-
   document.getElementById('month-summary').innerHTML = `
-    <div class="card green">
-      <div class="label">Total ${ano}</div>
-      <div class="value">${minToTime(totalMinAnoCard)}</div>
-      <div class="sub-val">${diasTrabAnoCard} dias / ${(totalMinAnoCard/60).toFixed(1)}h no ano</div>
-    </div>
     <div class="card accent">
       <div class="label">Horas — ${getMesNomeFull(mes)}</div>
       <div class="value">${minToTime(totalMin)}</div>
@@ -2552,7 +2632,7 @@ function renderRegistros() {
     thSort('data','Data') +
     `<th style="white-space:nowrap">Dia</th><th style="white-space:nowrap">P1 Início</th><th style="white-space:nowrap">P1 Fim</th><th style="white-space:nowrap">P2 Início</th><th style="white-space:nowrap">P2 Fim</th><th style="white-space:nowrap">Translado</th><th style="white-space:nowrap">Total</th><th style="white-space:nowrap">Extra</th><th style="white-space:nowrap">Aliment.</th><th style="white-space:nowrap">Transp.</th>` +
     thSort('clientes','Clientes') +
-    `<th style="white-space:nowrap">Obs</th><th style="white-space:nowrap;text-align:center">Ações</th>`;
+    `<th style="white-space:nowrap">Obs</th><th style="white-space:nowrap;text-align:center" class="col-actions">Ações</th>`;
 
   tbody.innerHTML = regs.map(r => {
     const tot = calcTotal(r.p1i,r.p1f,r.p2i,r.p2f,r.tsl);
@@ -2575,7 +2655,7 @@ function renderRegistros() {
       <td class="mono">R$ ${(r.transp||0).toFixed(2)}</td>
       <td>${r.clientes ? `<span class="badge badge-blue">${r.clientes}</span>` : '<span class="text-muted">—</span>'}</td>
       <td>${r.obs ? `<span class="badge ${obsClass}">${r.obs}</span>` : ''}</td>
-      <td style="text-align:center">
+      <td style="text-align:center" class="col-actions">
         <div class="actions" style="justify-content:center">
           <button class="btn btn-secondary btn-sm btn-icon" onclick="copiarRegistro(${r.id})" title="Copiar registro">📋</button>
           <button class="btn btn-secondary btn-sm btn-icon" onclick="abrirEdicao(${r.id})" title="Editar">✏️</button>
@@ -2921,7 +3001,7 @@ function renderClienteLista() {
       <td class="mono">${c.valorHora ? 'R$ ' + Number(c.valorHora).toFixed(2) : '<span class="text-muted">—</span>'}</td>
       <td>${c.ativo === false ? '<span class="badge badge-gray">Inativo</span>' : '<span class="badge badge-green">Ativo</span>'}</td>
       <td>${escapeHtml(c.obs) || '<span class="text-muted">—</span>'}</td>
-      <td class="actions">
+      <td class="actions col-actions">
         <button class="btn btn-secondary btn-icon-sm" onclick="abrirFormCliente('${c.id}')" title="Editar">✎</button>
         <button class="btn btn-danger btn-icon-sm" onclick="excluirCliente('${c.id}')" title="Excluir">🗑</button>
       </td>
@@ -3111,7 +3191,7 @@ function renderConsultoria() {
       <td>${c.ativo === false ? '<span class="badge badge-gray">Inativo</span>' : '<span class="badge badge-green">Ativo</span>'}</td>
       <td style="max-width:220px">${clientesBadges}</td>
       <td>${escapeHtml(c.obs) || '<span class="text-muted">—</span>'}</td>
-      <td class="actions">
+      <td class="actions col-actions">
         <button class="btn btn-secondary btn-icon-sm" onclick="abrirFormConsultoria('${c.id}')" title="Editar">✎</button>
         <button class="btn btn-danger btn-icon-sm" onclick="excluirConsultoria('${c.id}')" title="Excluir">🗑</button>
       </td>
