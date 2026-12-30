@@ -223,8 +223,6 @@
   .badge-yellow { background: rgba(245,158,11,0.12); color: var(--yellow); border: 1px solid rgba(245,158,11,0.25); }
   .badge-red { background: rgba(239,68,68,0.12); color: var(--red-light); border: 1px solid rgba(239,68,68,0.25); }
   .badge-gray { background: rgba(90,99,128,0.15); color: var(--muted); border: 1px solid rgba(90,99,128,0.2); }
-  tr.row-concluido { background: rgba(16,185,129,0.035); }
-  tr.row-concluido:hover { background: rgba(16,185,129,0.07) !important; }
   thead th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
   thead th.sortable:hover { color: var(--text2); background: var(--surface3); }
   thead th.sort-asc::after  { content: ' ↑'; color: var(--accent-hover); }
@@ -278,6 +276,37 @@
   .btn-sm { padding: 6px 12px; font-size: 12px; }
   .btn-icon { padding: 6px 10px; border-radius: 6px; }
   .actions { display: flex; gap: 8px; }
+  /* ---- HISTÓRICO DO VALOR HORA ---- */
+  #con-hist-lista, #fat-hist-lista { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; gap: 0 !important; max-height: 220px; overflow-y: auto; }
+  .hist-toggle { align-self: flex-start; background: none; border: none; padding: 4px 0; cursor: pointer; color: var(--accent-hover); font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; }
+  .hist-toggle:hover { text-decoration: underline; }
+  .hist-linha { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .hist-linha:last-child { border-bottom: none; }
+  .hist-linha.editando { background: var(--surface2); }
+  .hist-linha.editando input { flex: 1; min-width: 0; }
+  .hist-valor { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; min-width: 90px; white-space: nowrap; }
+  .hist-periodo { flex: 1; font-size: 12px; color: var(--text2); }
+  .hist-vazio { width: 28px; }
+  .hist-grupo { padding: 7px 12px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); flex-shrink: 0; }
+  /* ---- MENU DE AÇÕES (Registros) ---- */
+  .btn-acoes { white-space: nowrap; }
+  .menu-acoes {
+    position: fixed; z-index: 900; display: none;
+    min-width: 200px; padding: 6px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius); box-shadow: var(--shadow-lg);
+  }
+  .menu-acoes.open { display: block; }
+  .menu-acoes button {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 12px; border: none; border-radius: var(--radius-sm);
+    background: transparent; color: var(--text); text-align: left;
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .menu-acoes button:hover, .menu-acoes button:focus-visible { background: rgba(99,102,241,0.15); outline: none; }
+  .menu-acoes button.perigo { color: var(--red); }
+  .menu-acoes button.perigo:hover { background: rgba(239,68,68,0.12); }
+  .menu-acoes button:disabled { opacity: 0.4; cursor: not-allowed; background: transparent; }
   /* ---- FORM CARD ---- */
   .form-card {
     background: var(--surface);
@@ -484,6 +513,14 @@
   tbody td.col-actions { z-index: 2; }
   tbody tr:nth-child(even) td.col-actions { background: #14161d; }
   tbody tr:hover td.col-actions { background: var(--surface2); }
+  /* Registro concluído: linha verde, barra lateral e botão cheio */
+  tbody tr.row-concluido { background: rgba(16,185,129,0.13); }
+  tbody tr.row-concluido:hover { background: rgba(16,185,129,0.19); }
+  tbody tr.row-concluido td:first-child { box-shadow: inset 4px 0 0 var(--green); }
+  tbody tr.row-concluido td.col-actions { background: linear-gradient(rgba(16,185,129,0.13), rgba(16,185,129,0.13)), var(--surface); }
+  tbody tr.row-concluido:hover td.col-actions { background: linear-gradient(rgba(16,185,129,0.19), rgba(16,185,129,0.19)), var(--surface); }
+  .btn-acoes.concluido { background: var(--green); color: #04261b; border: 1px solid var(--green); }
+  .btn-acoes.concluido:hover { background: #34d399; }
 
   @media (max-width: 1100px) {
     .cards { grid-template-columns: repeat(2,1fr); }
@@ -1058,7 +1095,7 @@
           </div>
           <div class="form-group">
             <label>Valor hora específico (R$)</label>
-            <input type="number" id="con-valor-hora" min="0" step="0.01" placeholder="deixe vazio para usar o padrão">
+            <input type="number" id="con-valor-hora" min="0" step="0.01" placeholder="deixe vazio para usar o padrão" oninput="atualizarVigenciaConsultoria()">
           </div>
           <div class="form-group">
             <label>Status</label>
@@ -1067,6 +1104,15 @@
               <option value="0">Inativo</option>
             </select>
           </div>
+          <div class="form-group" id="con-vigencia-wrap" style="display:none">
+            <label>Novo valor vale a partir de</label>
+            <input type="date" id="con-vigencia" oninput="atualizarVigenciaConsultoria()">
+            <span id="con-vigencia-dica" style="font-size:11px;color:var(--muted);line-height:1.4"></span>
+          </div>
+        </div>
+        <div class="form-group" id="con-hist-wrap" style="display:none;margin-top:16px">
+          <button type="button" class="hist-toggle" id="con-hist-toggle" aria-expanded="false" aria-controls="con-hist-lista" onclick="alternarHistoricoForm()"></button>
+          <div id="con-hist-lista" style="display:none;flex-direction:column;gap:6px"></div>
         </div>
         <div class="form-group" style="margin-top:16px">
           <label>Observações</label>
@@ -1336,6 +1382,8 @@
         </div>
       </div>
 
+      <div id="fat-avisos"></div>
+
       <div class="cards" id="fat-cards" style="grid-template-columns:repeat(4,1fr)"></div>
 
       <div class="form-card">
@@ -1368,22 +1416,32 @@
 
 <!-- MODAL PARÂMETROS FATURAMENTO -->
 <div class="modal-overlay" id="fat-params-overlay">
-  <div class="modal" style="width:480px;max-width:96vw">
+  <div class="modal" style="width:560px;max-width:96vw">
     <h3>⚙️ Parâmetros do Cálculo</h3>
     <div class="form-grid cols2" style="margin-top:16px">
       <div class="form-group">
         <label>% Imposto</label>
-        <input type="number" id="fat-imp" min="0" max="100" step="0.1" placeholder="6">
+        <input type="number" id="fat-imp" min="0" max="100" step="0.1" placeholder="6" oninput="atualizarVigenciaFat()">
       </div>
       <div class="form-group">
         <label>Custo Contador (R$/mês)</label>
-        <input type="number" id="fat-contador" min="0" step="0.01" placeholder="0,00">
+        <input type="number" id="fat-contador" min="0" step="0.01" placeholder="0,00" oninput="atualizarVigenciaFat()">
       </div>
       <div class="form-group">
         <label>GPS (R$/mês)</label>
-        <input type="number" id="fat-gps" min="0" step="0.01" placeholder="0,00">
+        <input type="number" id="fat-gps" min="0" step="0.01" placeholder="0,00" oninput="atualizarVigenciaFat()">
+      </div>
+      <div class="form-group">
+        <label>Novos valores valem a partir de</label>
+        <input type="month" id="fat-vigencia" placeholder="AAAA-MM" oninput="atualizarVigenciaFat()">
+        <span id="fat-vigencia-dica" style="font-size:11px;color:var(--muted);line-height:1.4"></span>
       </div>
     </div>
+    <div class="form-group" style="margin-top:16px">
+      <button type="button" class="hist-toggle" id="fat-hist-toggle" aria-expanded="false" aria-controls="fat-hist-lista" onclick="alternarHistoricoFat()"></button>
+      <div id="fat-hist-lista" style="display:none;flex-direction:column"></div>
+    </div>
+    <div id="fat-params-msg" style="font-size:12px;color:var(--red);margin-top:12px"></div>
     <div class="form-footer" style="margin-top:20px">
       <button class="btn btn-secondary" onclick="fecharFatParams()">Cancelar</button>
       <button class="btn btn-primary" onclick="aplicarFatParams()">Aplicar</button>
@@ -1568,6 +1626,9 @@
     </div>
   </div>
 </div>
+
+<!-- MENU DE AÇÕES DO REGISTRO -->
+<div class="menu-acoes" id="menu-acoes" role="menu"></div>
 
 <!-- TOAST -->
 <div id="toast"></div>
@@ -2002,7 +2063,7 @@ function showView(name) {
   if (name === 'clientes') renderClientes();
   if (name === 'consultoria') renderConsultoria();
   if (name === 'exportar') { initPdfSelects(); atualizarLabelProximaOS(); }
-  if (name === 'faturamento') { initFaturamento(); renderFaturamento(); }
+  if (name === 'faturamento') renderFaturamento();
   if (name === 'relatorios') {
     initRelatorios();
     initPdfSelects();
@@ -2544,6 +2605,7 @@ function sortRegistros(col) {
 // REGISTROS
 // ============================================================
 function renderRegistros() {
+  fecharMenuAcoes();
   // limpar seleção em massa
   const toolbar = document.getElementById('bulk-toolbar');
   if (toolbar) toolbar.style.display = 'none';
@@ -2656,20 +2718,55 @@ function renderRegistros() {
       <td>${r.clientes ? `<span class="badge badge-blue">${r.clientes}</span>` : '<span class="text-muted">—</span>'}</td>
       <td>${r.obs ? `<span class="badge ${obsClass}">${r.obs}</span>` : ''}</td>
       <td style="text-align:center" class="col-actions">
-        <div class="actions" style="justify-content:center">
-          <button class="btn btn-secondary btn-sm btn-icon" onclick="copiarRegistro(${r.id})" title="Copiar registro">📋</button>
-          <button class="btn btn-secondary btn-sm btn-icon" onclick="abrirEdicao(${r.id})" title="Editar">✏️</button>
-          <button class="btn btn-secondary btn-sm btn-icon" onclick="visualizarRegistro(${r.id})" title="Visualizar">👁️</button>
-          <button class="btn btn-secondary btn-sm btn-icon" onclick="imprimirOS(${r.id})" title="Imprimir OS">🖨️</button>
-          ${r.concluido
-            ? `<button class="btn btn-success btn-sm btn-icon is-done" onclick="desconcluirRegistro(${r.id})" title="Clique para desfazer conclusão">✔️</button>`
-            : `<button class="btn btn-success btn-sm btn-icon" onclick="concluirRegistro(${r.id})" title="Marcar como concluído">✔️</button>`}
-          <button class="btn btn-danger btn-sm btn-icon${r.concluido ? ' is-locked' : ''}" ${r.concluido ? 'disabled' : ''} onclick="excluirRegistro(${r.id})" title="${r.concluido ? 'Registro concluído não pode ser excluído' : 'Excluir'}">🗑</button>
-        </div>
+        <button class="btn btn-sm btn-acoes ${r.concluido ? 'concluido' : 'btn-secondary'}" onclick="abrirMenuAcoes(event, ${r.id})" aria-haspopup="menu" title="${r.concluido ? 'Concluído — ver ações' : 'Ver ações'}">${r.concluido ? '✓ Concluído' : 'Ações'} ▾</button>
       </td>
     </tr>`;
   }).join('');
 }
+
+// Menu "Ações" de cada linha. Fica fora da tabela (position: fixed) para não
+// ser cortado pela rolagem dela.
+let _menuAcoesId = null;
+
+function abrirMenuAcoes(ev, id) {
+  ev.stopPropagation();
+  if (_menuAcoesId === id) { fecharMenuAcoes(); return; }
+  const r = db.registros.find(x => x.id === id);
+  if (!r) return;
+  const menu = document.getElementById('menu-acoes');
+  const item = (acao, icone, texto, extra = '') =>
+    `<button type="button" role="menuitem" onclick="fecharMenuAcoes(); ${acao}(${id})" ${extra}><span>${icone}</span>${texto}</button>`;
+  menu.innerHTML =
+    item('visualizarRegistro', '👁️', 'Visualizar') +
+    item('abrirEdicao', '✏️', 'Editar') +
+    item('copiarRegistro', '📋', 'Copiar') +
+    item('imprimirOS', '🖨️', 'Imprimir OS') +
+    (r.concluido
+      ? item('desconcluirRegistro', '↩️', 'Desfazer conclusão')
+      : item('concluirRegistro', '✔️', 'Concluir')) +
+    item('excluirRegistro', '🗑', 'Excluir', r.concluido
+      ? 'class="perigo" disabled title="Registro concluído não pode ser excluído"'
+      : 'class="perigo"');
+  menu.classList.add('open');
+  _menuAcoesId = id;
+
+  // Abre para baixo; perto do fim da tela, abre para cima.
+  const b = ev.currentTarget.getBoundingClientRect();
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  const top = b.bottom + 4 + h > window.innerHeight ? b.top - h - 4 : b.bottom + 4;
+  menu.style.top  = Math.max(8, top) + 'px';
+  menu.style.left = Math.max(8, b.right - w) + 'px';
+}
+
+function fecharMenuAcoes() {
+  document.getElementById('menu-acoes').classList.remove('open');
+  _menuAcoesId = null;
+}
+
+document.addEventListener('click', e => { if (!e.target.closest('#menu-acoes')) fecharMenuAcoes(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenuAcoes(); });
+window.addEventListener('scroll', fecharMenuAcoes, true);
+window.addEventListener('resize', fecharMenuAcoes);
 
 function fecharVisualizar() {
   document.getElementById('modal-visualizar-overlay').classList.remove('open');
@@ -3165,6 +3262,185 @@ function gerarIdConsultoria() {
   return 'con_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
 }
 
+// ── VALOR HORA COM VIGÊNCIA ──────────────────────────────────────────────
+// consultoria.historicoValorHora = [{ desde: 'AAAA-MM-DD', valor }, ...] em
+// ordem de data. O primeiro item tem desde = '' (vale desde o início). Cada
+// apontamento usa o valor vigente na data dele. Consultorias sem histórico
+// (cadastros antigos) usam con.valorHora para todas as datas.
+function historicoValorHora(con) {
+  if (con && Array.isArray(con.historicoValorHora) && con.historicoValorHora.length) {
+    return con.historicoValorHora;
+  }
+  return [{ desde: '', valor: (con && con.valorHora) || null }];
+}
+
+function valorVigente(hist, dataIso) {
+  let valor = null;
+  hist.forEach(h => { if (h.desde <= dataIso) valor = h.valor; });
+  return valor;
+}
+
+// Ordena por data e remove trocas que não mudam o valor.
+function normalizarHistorico(hist) {
+  return [...hist]
+    .sort((a, b) => a.desde.localeCompare(b.desde))
+    .filter((h, i, arr) => i === 0 || h.valor !== arr[i - 1].valor);
+}
+
+function fmtValorHora(v) {
+  return v ? 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) : 'valor padrão';
+}
+
+let _conHist = [];           // cópia de trabalho do histórico enquanto o form está aberto
+let _conHistEdit = null;     // índice do item do histórico em edição
+let _conValorOriginal = null; // valor vigente hoje, para detectar alteração no campo
+
+function lerValorHoraForm() {
+  return parseFloat(document.getElementById('con-valor-hora').value) || null;
+}
+
+// A data de vigência só faz sentido quando já havia um valor e ele mudou.
+function valorHoraFoiAlterado() {
+  return _conHist.some(h => h.valor) && lerValorHoraForm() !== _conValorOriginal;
+}
+
+function iniciarHistoricoForm(con) {
+  _conHist = historicoValorHora(con).map(h => ({ ...h }));
+  _conValorOriginal = valorVigente(_conHist, getISODate(new Date()));
+  document.getElementById('con-valor-hora').value = _conValorOriginal || '';
+  document.getElementById('con-vigencia').value = getISODate(new Date());
+  _conHistEdit = null;
+  renderHistoricoForm();
+  alternarHistoricoForm(false);
+  atualizarVigenciaConsultoria();
+}
+
+function atualizarVigenciaConsultoria() {
+  const mudou = valorHoraFoiAlterado();
+  // Sempre visível quando já existe um valor; só é editável quando o valor muda.
+  document.getElementById('con-vigencia-wrap').style.display = _conHist.some(h => h.valor) ? '' : 'none';
+  const inputData = document.getElementById('con-vigencia');
+  inputData.disabled = !mudou;
+  inputData.style.opacity = mudou ? '' : '0.5';
+  const data = inputData.value;
+  document.getElementById('con-vigencia-dica').textContent = !mudou
+    ? `${fmtValorHora(_conValorOriginal)} já é o valor atual. Digite um valor diferente para liberar a data.`
+    : data
+    ? `Apontamentos antes de ${formatDate(data)} não mudam.`
+    : 'Informe a data.';
+}
+
+// Período de vigência do item i, por extenso.
+function periodoHistorico(i) {
+  const h = _conHist[i];
+  const prox = _conHist[i + 1];
+  let fim = '';
+  if (prox) {
+    const d = new Date(prox.desde + 'T00:00:00');
+    d.setDate(d.getDate() - 1);
+    fim = getISODate(d);
+  }
+  if (!h.desde) return fim ? `Até ${formatDate(fim)}` : 'Todo o período';
+  if (!fim) return `A partir de ${formatDate(h.desde)}`;
+  return fim === h.desde ? `Somente em ${formatDate(fim)}` : `De ${formatDate(h.desde)} a ${formatDate(fim)}`;
+}
+
+// Abre/fecha o histórico (fechado sempre que o formulário é aberto).
+function alternarHistoricoForm(abrir) {
+  const btn = document.getElementById('con-hist-toggle');
+  const aberto = typeof abrir === 'boolean' ? abrir : btn.getAttribute('aria-expanded') !== 'true';
+  if (!aberto && _conHistEdit !== null) editarHistoricoForm(null); // descarta edição não confirmada
+  btn.setAttribute('aria-expanded', aberto);
+  btn.textContent = `${aberto ? '▾ Ocultar' : '▸ Ver'} histórico do valor hora (${_conHist.length})`;
+  document.getElementById('con-hist-lista').style.display = aberto ? 'flex' : 'none';
+}
+
+// Lista do mais recente para o mais antigo. Um item por vez pode ser editado.
+function renderHistoricoForm() {
+  const temValor = _conHist.some(h => h.valor);
+  document.getElementById('con-hist-wrap').style.display = temValor ? '' : 'none';
+  const hoje = getISODate(new Date());
+  let iAtual = 0;
+  _conHist.forEach((h, i) => { if (h.desde <= hoje) iAtual = i; });
+
+  document.getElementById('con-hist-lista').innerHTML = _conHist.map((h, i) => {
+    if (i === _conHistEdit) {
+      return `<div class="hist-linha editando">
+        ${i === 0
+          ? '<span class="hist-periodo">Valor inicial</span>'
+          : `<input type="date" id="hist-edit-desde" value="${h.desde}" aria-label="Válido a partir de">`}
+        <input type="number" id="hist-edit-valor" min="0" step="0.01" value="${h.valor || ''}" placeholder="valor padrão" aria-label="Valor hora">
+        <button type="button" class="btn btn-primary btn-icon-sm" onclick="confirmarHistoricoForm()">OK</button>
+        <button type="button" class="btn btn-secondary btn-icon-sm" onclick="editarHistoricoForm(null)">Cancelar</button>
+      </div>`;
+    }
+    const selo = i === iAtual ? '<span class="badge badge-green">Atual</span>'
+               : i > iAtual   ? '<span class="badge badge-blue">Futuro</span>'
+               : '<span class="badge badge-gray">Anterior</span>';
+    return `<div class="hist-linha">
+      <span class="hist-valor">${fmtValorHora(h.valor)}</span>
+      <span class="hist-periodo">${periodoHistorico(i)}</span>
+      ${selo}
+      <button type="button" class="btn btn-secondary btn-icon-sm" onclick="editarHistoricoForm(${i})" title="Corrigir">✎</button>
+      ${i === 0 ? '<span class="hist-vazio"></span>' : `<button type="button" class="btn btn-danger btn-icon-sm" onclick="removerHistoricoForm(${i})" title="Remover">🗑</button>`}
+    </div>`;
+  }).reverse().join('');
+  // atualiza a contagem no botão, mantendo aberto/fechado como está
+  const btn = document.getElementById('con-hist-toggle');
+  btn.textContent = btn.textContent.replace(/\(\d+\)/, `(${_conHist.length})`);
+}
+
+function editarHistoricoForm(i) {
+  _conHistEdit = i;
+  renderHistoricoForm();
+  if (i !== null) document.getElementById('hist-edit-valor').focus({ preventScroll: true });
+}
+
+// Aplica a linha em edição. Retorna false se a data for inválida.
+function confirmarHistoricoForm() {
+  const i = _conHistEdit;
+  if (i === null) return true;
+  if (i > 0) {
+    const desde = document.getElementById('hist-edit-desde').value;
+    if (!desde || _conHist.some((h, j) => j !== i && h.desde === desde)) {
+      toast(desde ? 'Já existe um valor com essa data' : 'Informe a data', 'error');
+      return false;
+    }
+    _conHist[i].desde = desde;
+  }
+  _conHist[i].valor = parseFloat(document.getElementById('hist-edit-valor').value) || null;
+  _conHist.sort((a, b) => a.desde.localeCompare(b.desde));
+  _conHistEdit = null;
+  historicoFormMudou();
+  return true;
+}
+
+function removerHistoricoForm(i) {
+  _conHist.splice(i, 1);
+  _conHistEdit = null;
+  historicoFormMudou();
+}
+
+// Mantém o campo principal igual ao valor vigente, sem perder o que o usuário
+// já tiver digitado nele.
+function historicoFormMudou() {
+  const digitado = lerValorHoraForm() !== _conValorOriginal;
+  _conValorOriginal = valorVigente(_conHist, getISODate(new Date()));
+  if (!digitado) document.getElementById('con-valor-hora').value = _conValorOriginal || '';
+  renderHistoricoForm();
+  atualizarVigenciaConsultoria();
+}
+
+// Valor de hoje e, se houver, o próximo reajuste já cadastrado.
+function valorHoraCelula(con) {
+  const hoje = getISODate(new Date());
+  const hist = historicoValorHora(con);
+  const atual = valorVigente(hist, hoje);
+  const prox = hist.find(h => h.desde > hoje);
+  return (atual ? 'R$ ' + Number(atual).toFixed(2) : '<span class="text-muted">—</span>') +
+    (prox ? `<div class="text-muted" style="font-size:10px;white-space:nowrap">${fmtValorHora(prox.valor)} em ${formatDate(prox.desde)}</div>` : '');
+}
+
 function renderConsultoria() {
   const tbody = document.getElementById('tbody-consultoria-lista');
   if (!db.consultorias.length) {
@@ -3187,7 +3463,7 @@ function renderConsultoria() {
       <td>${escapeHtml(c.contato) || '<span class="text-muted">—</span>'}</td>
       <td>${escapeHtml(c.email) || '<span class="text-muted">—</span>'}</td>
       <td>${escapeHtml(c.telefone) || '<span class="text-muted">—</span>'}</td>
-      <td class="mono">${c.valorHora ? 'R$ ' + Number(c.valorHora).toFixed(2) : '<span class="text-muted">—</span>'}</td>
+      <td class="mono">${valorHoraCelula(c)}</td>
       <td>${c.ativo === false ? '<span class="badge badge-gray">Inativo</span>' : '<span class="badge badge-green">Ativo</span>'}</td>
       <td style="max-width:220px">${clientesBadges}</td>
       <td>${escapeHtml(c.obs) || '<span class="text-muted">—</span>'}</td>
@@ -3212,7 +3488,7 @@ function abrirFormConsultoria(id) {
     document.getElementById('con-contato').value = c.contato || '';
     document.getElementById('con-email').value = c.email || '';
     document.getElementById('con-telefone').value = c.telefone || '';
-    document.getElementById('con-valor-hora').value = c.valorHora || '';
+    iniciarHistoricoForm(c);
     document.getElementById('con-ativo').value = c.ativo === false ? '0' : '1';
     document.getElementById('con-obs').value = c.obs || '';
     // Código é a chave de vínculo da consultoria — bloqueado na edição para
@@ -3225,6 +3501,7 @@ function abrirFormConsultoria(id) {
     document.getElementById('form-consultoria-titulo').textContent = '✦ Nova Consultoria';
     ['con-id','con-nome','con-codigo','con-contato','con-email','con-telefone','con-valor-hora','con-obs'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('con-ativo').value = '1';
+    iniciarHistoricoForm(null);
     inputConCodigo.readOnly = false;
     inputConCodigo.title = '';
     inputConCodigo.style.opacity = '';
@@ -3258,12 +3535,35 @@ function salvarConsultoria() {
   const duplicado = db.consultorias.find(c => c.nome.toLowerCase() === nome.toLowerCase() && c.id !== id);
   if (duplicado) { msg.textContent = 'Já existe uma consultoria com esse nome.'; msg.style.color = 'var(--red)'; return; }
 
+  // Valor hora: uma alteração entra no histórico com a data de vigência, sem
+  // mexer no valor dos apontamentos anteriores a ela.
+  if (!confirmarHistoricoForm()) return; // aplica correção ainda aberta no histórico
+  const valorForm = lerValorHoraForm();
+  let hist = _conHist.map(h => ({ ...h }));
+  if (valorHoraFoiAlterado()) {
+    const desde = document.getElementById('con-vigencia').value;
+    if (!desde) { msg.textContent = 'Informe a partir de quando vale o novo valor hora.'; msg.style.color = 'var(--red)'; return; }
+    const posterior = hist.find(h => h.desde > desde);
+    if (posterior) {
+      alternarHistoricoForm(true);
+      msg.textContent = `Já existe um valor a partir de ${formatDate(posterior.desde)}. Ajuste ou remova no histórico acima.`;
+      msg.style.color = 'var(--red)';
+      return;
+    }
+    hist = hist.filter(h => h.desde !== desde);
+    hist.push({ desde, valor: valorForm });
+  } else if (!hist.some(h => h.valor)) {
+    hist = [{ desde: '', valor: valorForm }]; // primeiro valor cadastrado: vale para tudo
+  }
+  hist = normalizarHistorico(hist);
+
   const dados = {
     nome, codigo,
     contato:    document.getElementById('con-contato').value.trim(),
     email:      document.getElementById('con-email').value.trim(),
     telefone:   document.getElementById('con-telefone').value.trim(),
-    valorHora:  parseFloat(document.getElementById('con-valor-hora').value) || null,
+    valorHora:  valorVigente(hist, getISODate(new Date())),
+    historicoValorHora: hist,
     ativo:      document.getElementById('con-ativo').value === '1',
     obs:        document.getElementById('con-obs').value.trim()
   };
@@ -4818,19 +5118,207 @@ document.getElementById('form-consultoria-overlay').addEventListener('click', fu
   if (e.target === this) fecharFormConsultoria();
 });
 
+// ── PARÂMETROS DO FATURAMENTO COM VIGÊNCIA MENSAL ────────────────────────
+// db.config.historicoParametros[campo] = [{ desde: 'AAAA-MM', valor }, ...],
+// mesmo formato do histórico do valor hora, mas por mês. O primeiro item tem
+// desde = '' (vale desde o início). Sem histórico (bancos antigos), vale o
+// valor único de db.config[campo] para todos os meses.
+const FAT_PARAMS = [
+  { campo: 'percImposto',   input: 'fat-imp',      nome: 'Imposto',  padrao: 6 },
+  { campo: 'custoContador', input: 'fat-contador', nome: 'Contador', padrao: 0 },
+  { campo: 'custosExtras',  input: 'fat-gps',      nome: 'GPS',      padrao: 0 }
+];
+
+function historicoParametro(p) {
+  const hist = (db.config.historicoParametros || {})[p.campo];
+  if (Array.isArray(hist) && hist.length) return hist;
+  return [{ desde: '', valor: db.config[p.campo] ?? p.padrao }];
+}
+
+function parametroNoMes(campo, mesIso) {
+  return Number(valorVigente(historicoParametro(FAT_PARAMS.find(p => p.campo === campo)), mesIso)) || 0;
+}
+
+const mesAtualIso = () => getISODate(new Date()).slice(0, 7);
+const fmtMes = m => m.slice(5, 7) + '/' + m.slice(0, 4);
+const mesValido = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+const fmtParametro = (p, v) => p.campo === 'percImposto'
+  ? Number(v).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%'
+  : 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+let _fatHist = {};        // cópia de trabalho: { campo: [{desde, valor}] }
+let _fatOriginal = {};    // valor vigente neste mês, por campo
+let _fatHistEdit = null;  // { campo, i } em edição
+
+const lerParametro = p => parseFloat(document.getElementById(p.input).value) || 0;
+const parametrosAlterados = () => FAT_PARAMS.filter(p => lerParametro(p) !== _fatOriginal[p.campo]);
+// Nunca foi configurado: o primeiro valor vale para todos os meses.
+const parametroNovo = p => db.config[p.campo] === undefined && _fatHist[p.campo].length === 1;
+
 function abrirFatParams() {
-  // popula com valores atuais dos inputs (já carregados pelo initFaturamento)
+  _fatHistEdit = null;
+  FAT_PARAMS.forEach(p => {
+    _fatHist[p.campo] = historicoParametro(p).map(h => ({ ...h }));
+    _fatOriginal[p.campo] = Number(valorVigente(_fatHist[p.campo], mesAtualIso())) || 0;
+    document.getElementById(p.input).value = _fatOriginal[p.campo];
+  });
+  document.getElementById('fat-vigencia').value = mesAtualIso();
+  document.getElementById('fat-params-msg').textContent = '';
+  renderHistoricoFat();
+  alternarHistoricoFat(false);
+  atualizarVigenciaFat();
   document.getElementById('fat-params-overlay').classList.add('open');
 }
+
 function fecharFatParams() {
   document.getElementById('fat-params-overlay').classList.remove('open');
 }
+
+function atualizarVigenciaFat() {
+  const alterados = parametrosAlterados();
+  const comData = alterados.filter(p => !parametroNovo(p));
+  const input = document.getElementById('fat-vigencia');
+  input.disabled = !comData.length;
+  input.style.opacity = comData.length ? '' : '0.5';
+  document.getElementById('fat-vigencia-dica').textContent =
+      !alterados.length ? 'Altere um dos valores para liberar o mês.'
+    : !comData.length ? 'Primeiro valor cadastrado: vale para todos os meses.'
+    : !mesValido(input.value) ? 'Informe o mês (AAAA-MM).'
+    : `${comData.map(p => p.nome).join(', ')}: meses antes de ${fmtMes(input.value)} não mudam.`;
+}
+
+function periodoParametro(hist, i) {
+  const h = hist[i], prox = hist[i + 1];
+  let fim = '';
+  if (prox) {
+    const [a, m] = prox.desde.split('-').map(Number);
+    fim = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
+  }
+  if (!h.desde) return fim ? `Até ${fmtMes(fim)}` : 'Todos os meses';
+  if (!fim) return `A partir de ${fmtMes(h.desde)}`;
+  return fim === h.desde ? `Somente em ${fmtMes(fim)}` : `De ${fmtMes(h.desde)} a ${fmtMes(fim)}`;
+}
+
+function alternarHistoricoFat(abrir) {
+  const btn = document.getElementById('fat-hist-toggle');
+  const aberto = typeof abrir === 'boolean' ? abrir : btn.getAttribute('aria-expanded') !== 'true';
+  if (!aberto && _fatHistEdit) editarHistoricoFat(null);
+  btn.setAttribute('aria-expanded', aberto);
+  btn.textContent = aberto ? '▾ Ocultar histórico' : '▸ Ver histórico';
+  document.getElementById('fat-hist-lista').style.display = aberto ? 'flex' : 'none';
+}
+
+function renderHistoricoFat() {
+  const mesAtual = mesAtualIso();
+  document.getElementById('fat-hist-lista').innerHTML = FAT_PARAMS.map(p => {
+    const hist = _fatHist[p.campo];
+    let iAtual = 0;
+    hist.forEach((h, i) => { if (h.desde <= mesAtual) iAtual = i; });
+    const linhas = hist.map((h, i) => {
+      if (_fatHistEdit && _fatHistEdit.campo === p.campo && _fatHistEdit.i === i) {
+        return `<div class="hist-linha editando">
+          ${i === 0
+            ? '<span class="hist-periodo">Valor inicial</span>'
+            : `<input type="month" id="fat-edit-desde" value="${h.desde}" placeholder="AAAA-MM" aria-label="Válido a partir de">`}
+          <input type="number" id="fat-edit-valor" min="0" step="0.01" value="${h.valor}" aria-label="${p.nome}">
+          <button type="button" class="btn btn-primary btn-icon-sm" onclick="confirmarHistoricoFat()">OK</button>
+          <button type="button" class="btn btn-secondary btn-icon-sm" onclick="editarHistoricoFat(null)">Cancelar</button>
+        </div>`;
+      }
+      const selo = i === iAtual ? '<span class="badge badge-green">Atual</span>'
+                 : i > iAtual   ? '<span class="badge badge-blue">Futuro</span>'
+                 : '<span class="badge badge-gray">Anterior</span>';
+      return `<div class="hist-linha">
+        <span class="hist-valor">${fmtParametro(p, h.valor)}</span>
+        <span class="hist-periodo">${periodoParametro(hist, i)}</span>
+        ${selo}
+        <button type="button" class="btn btn-secondary btn-icon-sm" onclick="editarHistoricoFat('${p.campo}',${i})" title="Corrigir">✎</button>
+        ${i === 0 ? '<span class="hist-vazio"></span>' : `<button type="button" class="btn btn-danger btn-icon-sm" onclick="removerHistoricoFat('${p.campo}',${i})" title="Remover">🗑</button>`}
+      </div>`;
+    }).reverse().join('');
+    return `<div class="hist-grupo">${p.nome}</div>${linhas}`;
+  }).join('');
+}
+
+function editarHistoricoFat(campo, i) {
+  _fatHistEdit = campo ? { campo, i } : null;
+  renderHistoricoFat();
+  if (campo) document.getElementById('fat-edit-valor').focus({ preventScroll: true });
+}
+
+// Aplica a linha em edição. Retorna false se o mês for inválido.
+function confirmarHistoricoFat() {
+  if (!_fatHistEdit) return true;
+  const { campo, i } = _fatHistEdit;
+  const hist = _fatHist[campo];
+  if (i > 0) {
+    const desde = document.getElementById('fat-edit-desde').value;
+    if (!mesValido(desde) || hist.some((h, j) => j !== i && h.desde === desde)) {
+      toast(mesValido(desde) ? 'Já existe um valor nesse mês' : 'Informe o mês', 'error');
+      return false;
+    }
+    hist[i].desde = desde;
+  }
+  hist[i].valor = parseFloat(document.getElementById('fat-edit-valor').value) || 0;
+  hist.sort((a, b) => a.desde.localeCompare(b.desde));
+  _fatHistEdit = null;
+  historicoFatMudou(campo);
+  return true;
+}
+
+function removerHistoricoFat(campo, i) {
+  _fatHist[campo].splice(i, 1);
+  _fatHistEdit = null;
+  historicoFatMudou(campo);
+}
+
+function historicoFatMudou(campo) {
+  const p = FAT_PARAMS.find(x => x.campo === campo);
+  const digitado = lerParametro(p) !== _fatOriginal[campo];
+  _fatOriginal[campo] = Number(valorVigente(_fatHist[campo], mesAtualIso())) || 0;
+  if (!digitado) document.getElementById(p.input).value = _fatOriginal[campo];
+  renderHistoricoFat();
+  atualizarVigenciaFat();
+}
+
 function aplicarFatParams() {
-  // Persiste os parâmetros no banco de dados (db.config) para que não se
-  // percam ao recarregar/entrar e sair do programa.
-  db.config.percImposto   = parseFloat(document.getElementById('fat-imp').value)      || 0;
-  db.config.custoContador = parseFloat(document.getElementById('fat-contador').value) || 0;
-  db.config.custosExtras  = parseFloat(document.getElementById('fat-gps').value)      || 0;
+  const msg = document.getElementById('fat-params-msg');
+  msg.textContent = '';
+  if (!confirmarHistoricoFat()) return; // aplica correção ainda aberta no histórico
+
+  const desde = document.getElementById('fat-vigencia').value;
+  const novos = {};
+  for (const p of FAT_PARAMS) {
+    let hist = _fatHist[p.campo].map(h => ({ ...h }));
+    const valor = lerParametro(p);
+    if (valor !== _fatOriginal[p.campo]) {
+      if (parametroNovo(p)) {
+        hist = [{ desde: '', valor }];
+      } else {
+        if (!mesValido(desde)) { msg.textContent = 'Informe a partir de qual mês valem os novos valores.'; return; }
+        const posterior = hist.find(h => h.desde > desde);
+        if (posterior) {
+          msg.textContent = `${p.nome}: já existe um valor a partir de ${fmtMes(posterior.desde)}. Ajuste ou remova no histórico.`;
+          alternarHistoricoFat(true);
+          return;
+        }
+        hist = hist.filter(h => h.desde !== desde);
+        hist.push({ desde, valor });
+      }
+    }
+    novos[p.campo] = normalizarHistorico(hist);
+  }
+
+  // Só grava depois de validar os três, para não salvar pela metade.
+  const historico = { ...(db.config.historicoParametros || {}) };
+  FAT_PARAMS.forEach(p => {
+    const hist = novos[p.campo];
+    const nuncaConfigurado = db.config[p.campo] === undefined && hist.length === 1 && hist[0].valor === p.padrao;
+    if (nuncaConfigurado) return;
+    historico[p.campo] = hist;
+    db.config[p.campo] = Number(valorVigente(hist, mesAtualIso())) || 0;
+  });
+  db.config.historicoParametros = historico;
   salvarDB();
 
   fecharFatParams();
@@ -4875,20 +5363,50 @@ function encontrarConsultoriaDoCliente(cli) {
 // busca o cliente do registro (via r.clienteId, com fallback para r.codigo
 // em registros antigos que ainda não foram migrados), depois a consultoria
 // vinculada a esse cliente (via cliente.consultoriaId, com fallback para
-// cliente.consultoriaCodigo) e usa o valorHora da consultoria. Se não houver
+// cliente.consultoriaCodigo) e usa o valor hora da consultoria que estava
+// vigente na data do registro (ver historicoValorHora). Se não houver
 // cliente/consultoria/valor configurado, cai no valor padrão
 // (fallbackVh = db.config.valorHora).
 function valorHoraDoRegistro(r, fallbackVh) {
   const cli = encontrarClienteDoRegistro(r);
   const con = encontrarConsultoriaDoCliente(cli);
-  if (con && con.valorHora) return Number(con.valorHora);
-  return fallbackVh;
+  const valor = con ? valorVigente(historicoValorHora(con), r.data) : null;
+  return valor ? Number(valor) : fallbackVh;
 }
 
-function initFaturamento() {
-  document.getElementById('fat-contador').value = db.config.custoContador  || 0;
-  document.getElementById('fat-gps').value      = db.config.custosExtras   || 0;
-  document.getElementById('fat-imp').value      = db.config.percImposto    ?? 6;
+// Aponta os apontamentos do ano que ficaram com faturamento zero e o motivo,
+// com atalho para o cadastro que precisa ser corrigido.
+function renderAvisosFaturamento(vhPadrao) {
+  const grupos = {};
+  db.registros.forEach(r => {
+    if (r.data.slice(0,4) !== String(fatAno)) return;
+    if (calcTotal(r.p1i,r.p1f,r.p2i,r.p2f,r.tsl) <= 0) return;
+    if (valorHoraDoRegistro(r, vhPadrao) > 0) return;
+    const cli = encontrarClienteDoRegistro(r);
+    const con = encontrarConsultoriaDoCliente(cli);
+    let chave, texto, view, abrir, botao;
+    if (!cli) {
+      const nome = r.clientes || r.codigo || 'sem nome';
+      chave = 'reg:' + nome;
+      texto = `"${nome}" não está no cadastro de clientes.`;
+      view = 'clientes'; abrir = 'abrirFormCliente()'; botao = 'Cadastrar cliente';
+    } else if (!con) {
+      chave = 'cli:' + cli.id;
+      texto = `O cliente "${cli.nome}" não tem consultoria vinculada.`;
+      view = 'clientes'; abrir = `abrirFormCliente('${cli.id}')`; botao = 'Vincular consultoria';
+    } else {
+      chave = 'con:' + con.id;
+      texto = `A consultoria "${con.nome}" está sem valor hora na data do apontamento.`;
+      view = 'consultoria'; abrir = `abrirFormConsultoria('${con.id}')`; botao = 'Informar valor hora';
+    }
+    if (!grupos[chave]) grupos[chave] = { texto, view, abrir, botao, qtd: 0 };
+    grupos[chave].qtd++;
+  });
+  document.getElementById('fat-avisos').innerHTML = Object.values(grupos).map(g => `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:var(--radius)">
+      <span style="font-size:13px;color:var(--text)">⚠️ ${escapeHtml(g.texto)} ${g.qtd === 1 ? '1 apontamento está' : g.qtd + ' apontamentos estão'} com valor zero.</span>
+      <button class="btn btn-secondary btn-sm" onclick="showView('${g.view}'); ${g.abrir}">${g.botao}</button>
+    </div>`).join('');
 }
 
 function renderFaturamento() {
@@ -4896,9 +5414,7 @@ function renderFaturamento() {
   document.getElementById('fat-subtitle').textContent  = 'Ano ' + fatAno;
 
   const vh       = db.config.valorHora || 0;
-  const percImp  = parseFloat(document.getElementById('fat-imp').value)      || 0;
-  const contador = parseFloat(document.getElementById('fat-contador').value) || 0;
-  const gps      = parseFloat(document.getElementById('fat-gps').value)      || 0;
+  renderAvisosFaturamento(vh);
 
   const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                  'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -4928,6 +5444,11 @@ function renderFaturamento() {
     }, 0);
     // Valor-hora médio ponderado do mês (exibido na coluna "Valor Hora")
     const vhMedioMes = horas > 0 ? (fat / horas) : vh;
+    // Imposto, contador e GPS vigentes neste mês (ver historicoParametros)
+    const mesIso   = `${fatAno}-${String(i + 1).padStart(2, '0')}`;
+    const percImp  = parametroNoMes('percImposto', mesIso);
+    const contador = parametroNoMes('custoContador', mesIso);
+    const gps      = parametroNoMes('custosExtras', mesIso);
     const imp     = fat * (percImp / 100);
     const contM   = minMes > 0 ? contador : 0;
     const gpsM    = minMes > 0 ? gps      : 0;
